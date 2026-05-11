@@ -12,6 +12,7 @@ Page({
     ],
     templates: [],
     loading: false,
+    loadFailed: false,
     page: 1,
     hasMore: true,
     pageSize: 10,
@@ -22,12 +23,12 @@ Page({
   },
 
   onPullDownRefresh() {
-    this.setData({ page: 1, hasMore: true, templates: [] })
+    this.setData({ page: 1, hasMore: true, templates: [], loadFailed: false })
     this.loadTemplates(true).finally(() => wx.stopPullDownRefresh())
   },
 
   onReachBottom() {
-    if (!this.data.hasMore || this.data.loading) return
+    if (!this.data.hasMore || this.data.loading || this.data.loadFailed) return
     this.setData({ page: this.data.page + 1 })
     this.loadTemplates(false)
   },
@@ -37,19 +38,19 @@ Page({
   },
 
   onSearch() {
-    this.setData({ page: 1, templates: [], hasMore: true })
+    this.setData({ page: 1, templates: [], hasMore: true, loadFailed: false })
     this.loadTemplates(true)
   },
 
   clearSearch() {
-    this.setData({ keyword: '', currentTab: 'all', page: 1, templates: [], hasMore: true })
+    this.setData({ keyword: '', currentTab: 'all', page: 1, templates: [], hasMore: true, loadFailed: false })
     this.loadTemplates(true)
   },
 
   switchTab(event) {
     const key = event.currentTarget.dataset.key
     if (key === this.data.currentTab) return
-    this.setData({ currentTab: key, page: 1, templates: [], hasMore: true })
+    this.setData({ currentTab: key, page: 1, templates: [], hasMore: true, loadFailed: false })
     this.loadTemplates(true)
   },
 
@@ -68,12 +69,20 @@ Page({
       this.setData({
         templates: reset ? list : this.data.templates.concat(list),
         hasMore: list.length >= this.data.pageSize,
+        loadFailed: false,
       })
     } catch (error) {
-      wx.showToast({ title: '加载失败', icon: 'none' })
+      if (!error.message || !error.message.includes('Login expired')) {
+        this.setData({ loadFailed: true, templates: [] })
+      }
     } finally {
       this.setData({ loading: false })
     }
+  },
+
+  retryLoad() {
+    this.setData({ page: 1, templates: [], hasMore: true, loadFailed: false })
+    this.loadTemplates(true)
   },
 
   goToDetail(event) {

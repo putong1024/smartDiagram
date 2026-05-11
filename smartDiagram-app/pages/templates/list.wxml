@@ -8,9 +8,7 @@
       bindconfirm="onSearch"
       confirm-type="search"
     />
-    <view class="search-btn" bindtap="onSearch">
-      <text>搜索</text>
-    </view>
+    <button class="search-btn" bindtap="onSearch">搜索</button>
   </view>
 
   <scroll-view class="tabs" scroll-x enhanced show-scrollbar="{{false}}">
@@ -45,7 +43,12 @@
       </view>
     </view>
 
-    <view wx:if="!loading && templates.length === 0" class="empty">
+    <view wx:if="loadFailed && !loading" class="empty">
+      <text class="empty-text">加载失败，请检查网络</text>
+      <button class="empty-btn" bindtap="retryLoad">重试</button>
+    </view>
+
+    <view wx:elif="!loading && templates.length === 0" class="empty">
       <text class="empty-text">暂无模板</text>
       <button class="empty-btn" bindtap="clearSearch" wx:if="{{keyword || currentTab !== 'all'}}">清除筛选</button>
       <button class="empty-btn" bindtap="goToHome" wx:else>去首页看看</button>

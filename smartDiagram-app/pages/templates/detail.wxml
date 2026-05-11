@@ -1,6 +1,19 @@
 <view class="page-template-detail">
-  <view wx:if="{{loading}}" class="loading">
-    <text>加载中...</text>
+  <view wx:if="{{loading}}" class="skeleton-page">
+    <view class="skeleton-card">
+      <view class="sk-row"><view class="sk-line sk-title-w"></view><view class="sk-line sk-tag-w"></view></view>
+      <view class="sk-line sk-desc-w" style="margin-top: 20rpx;"></view>
+      <view class="sk-line sk-meta-w" style="margin-top: 24rpx;"></view>
+    </view>
+    <view class="skeleton-card" style="margin-top: 16rpx;">
+      <view class="sk-line sk-label-w"></view>
+      <view class="sk-line sk-value-w" style="margin-top: 12rpx;"></view>
+    </view>
+  </view>
+
+  <view wx:elif="{{loadFailed}}" class="error-state">
+    <text class="error-text">{{loadFailedMsg}}</text>
+    <button class="retry-btn" bindtap="loadDetail">重试</button>
   </view>
 
   <block wx:else>

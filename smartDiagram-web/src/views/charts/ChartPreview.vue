@@ -56,7 +56,20 @@ async function handleExport(format: string) {
   exporting.value = true
   try {
     const result = await webApi.exportChart(chart.value.id, format)
-    if (result.downloadUrl) {
+    if (!result.downloadUrl) {
+      ElMessage.error('导出失败：无下载地址')
+      return
+    }
+    // data URL → trigger download; CDN URL → open in new tab
+    if (result.downloadUrl.startsWith('data:')) {
+      const a = document.createElement('a')
+      a.href = result.downloadUrl
+      a.download = `${chart.value.title || 'chart'}.${format}`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      ElMessage.success(`已下载 .${format} 文件`)
+    } else {
       window.open(result.downloadUrl, '_blank')
     }
   } catch {

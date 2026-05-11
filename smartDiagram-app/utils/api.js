@@ -14,13 +14,16 @@ function handleUnauthorized() {
     app.globalData.userInfo = null
   }
 
-  wx.showToast({
-    title: '登录状态已失效',
-    icon: 'none',
-  })
-
-  wx.switchTab({
-    url: '/pages/user/index',
+  wx.showModal({
+    title: '登录已过期',
+    content: '您的登录状态已失效，请重新登录',
+    confirmText: '去登录',
+    showCancel: false,
+    success(res) {
+      if (res.confirm) {
+        wx.switchTab({ url: '/pages/user/index' })
+      }
+    },
   })
 }
 

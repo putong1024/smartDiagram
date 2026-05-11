@@ -11,29 +11,34 @@ Page({
     ],
     charts: [],
     loading: false,
+    loadFailed: false,
     page: 1,
     hasMore: true,
     pageSize: 20,
   },
 
   onLoad() {
+    this._hasLoaded = false
+    this.setData({ loadFailed: false })
     this.loadCharts(true)
   },
 
   onShow() {
-    if (this.data.charts.length > 0) {
-      this.setData({ page: 1, hasMore: true, charts: [] })
+    // Refresh silently when returning from other pages (e.g. after delete)
+    if (this._hasLoaded) {
+      this.setData({ page: 1, hasMore: true, charts: [], loadFailed: false })
       this.loadCharts(true)
     }
+    this._hasLoaded = true
   },
 
   onPullDownRefresh() {
-    this.setData({ page: 1, hasMore: true, charts: [] })
+    this.setData({ page: 1, hasMore: true, charts: [], loadFailed: false })
     this.loadCharts(true).finally(() => wx.stopPullDownRefresh())
   },
 
   onReachBottom() {
-    if (!this.data.hasMore || this.data.loading) return
+    if (!this.data.hasMore || this.data.loading || this.data.loadFailed) return
     this.setData({ page: this.data.page + 1 })
     this.loadCharts(false)
   },
@@ -41,7 +46,7 @@ Page({
   switchTab(event) {
     const key = event.currentTarget.dataset.key
     if (key === this.data.currentTab) return
-    this.setData({ currentTab: key, page: 1, charts: [], hasMore: true })
+    this.setData({ currentTab: key, page: 1, charts: [], hasMore: true, loadFailed: false })
     this.loadCharts(true)
   },
 
@@ -59,12 +64,21 @@ Page({
       this.setData({
         charts: reset ? list : this.data.charts.concat(list),
         hasMore: list.length >= this.data.pageSize,
+        loadFailed: false,
       })
     } catch (error) {
-      wx.showToast({ title: '加载失败', icon: 'none' })
+      // 401 is handled globally by api.js with a login modal — don't double-toast
+      if (!error.message || !error.message.includes('Login expired')) {
+        this.setData({ loadFailed: true, charts: [] })
+      }
     } finally {
       this.setData({ loading: false })
     }
+  },
+
+  retryLoad() {
+    this.setData({ page: 1, charts: [], hasMore: true, loadFailed: false })
+    this.loadCharts(true)
   },
 
   goToPreview(event) {

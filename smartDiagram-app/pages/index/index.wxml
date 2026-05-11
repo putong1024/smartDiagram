@@ -36,7 +36,7 @@
   <view class="section">
     <view class="section-header">
       <text class="section-title">热门模板</text>
-      <text class="section-more" bindtap="goToTemplates">查看更多 ›</text>
+      <text class="section-more" bindtap="goToTemplates" hover-class="hover-opacity" hover-stay-time="100">查看更多 ›</text>
     </view>
     <scroll-view class="template-scroll" scroll-x enhanced show-scrollbar="{{false}}">
       <view
@@ -55,11 +55,15 @@
         <text class="template-name">{{template.name}}</text>
         <text class="template-desc">{{template.description}}</text>
       </view>
-      <view wx:if="{{!loading && hotTemplates.length === 0}}" class="template-empty">
-        <text>暂无推荐模板</text>
+      <view wx:if="{{loading}}" class="template-skeleton-row">
+        <view wx:for="{{[1,2]}}" wx:key="*this" class="template-skeleton-card">
+          <view class="sk-type"></view>
+          <view class="sk-line sk-name"></view>
+          <view class="sk-line sk-desc"></view>
+        </view>
       </view>
-      <view wx:if="{{loading}}" class="template-empty">
-        <text>加载中...</text>
+      <view wx:elif="{{!loading && hotTemplates.length === 0}}" class="template-empty">
+        <text>暂无推荐模板</text>
       </view>
     </scroll-view>
   </view>
@@ -68,7 +72,7 @@
   <view class="section" wx:if="{{isLoggedIn}}" style="margin-top: 16rpx;">
     <view class="section-header">
       <text class="section-title">我的统计</text>
-      <text class="section-more" bindtap="goToCharts">查看全部 ›</text>
+      <text class="section-more" bindtap="goToCharts" hover-class="hover-opacity" hover-stay-time="100">查看全部 ›</text>
     </view>
     <view class="home-stats">
       <view class="home-stat-item">

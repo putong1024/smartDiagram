@@ -48,7 +48,12 @@
       </view>
     </view>
 
-    <view wx:if="!loading && charts.length === 0" class="empty">
+    <view wx:if="loadFailed && !loading" class="empty">
+      <text class="empty-text">加载失败，请检查网络</text>
+      <button class="empty-btn" bindtap="retryLoad">重试</button>
+    </view>
+
+    <view wx:elif="!loading && charts.length === 0" class="empty">
       <text class="empty-text">还没有图表，去首页生成一个吧</text>
       <button class="empty-btn" bindtap="goToHome">去生成</button>
     </view>

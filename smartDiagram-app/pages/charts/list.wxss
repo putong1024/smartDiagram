@@ -93,10 +93,17 @@
   margin-top: 6rpx;
 }
 .card-delete {
-  font-size: 24rpx;
+  font-size: 22rpx;
   color: #e74c3c;
-  padding: 12rpx 8rpx;
+  padding: 16rpx 16rpx;
   flex-shrink: 0;
+  border-radius: 8rpx;
+  min-width: 60rpx;
+  text-align: center;
+}
+.card-delete:active {
+  background: rgba(231, 76, 60, 0.06);
+  opacity: 0.7;
 }
 /* Skeleton */
 .skeleton-list {
@@ -155,7 +162,6 @@
 .empty-btn {
   width: 200rpx;
   height: 64rpx;
-  line-height: 64rpx;
   font-size: 26rpx;
   border-radius: 32rpx;
   background: #409eff;

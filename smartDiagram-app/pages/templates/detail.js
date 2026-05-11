@@ -7,6 +7,8 @@ Page({
     template: {},
     sourceText: '',
     loading: false,
+    loadFailed: false,
+    loadFailedMsg: '',
     generating: false,
   },
 
@@ -17,17 +19,20 @@ Page({
 
   async loadDetail() {
     if (!this.data.templateId) {
+      this.setData({ loading: false, loadFailed: true, loadFailedMsg: '缺少模板 ID' })
       return
     }
-    this.setData({ loading: true })
+    this.setData({ loading: true, loadFailed: false })
     try {
       const template = await templateService.getTemplateDetail(this.data.templateId)
       const sourceText = this.extractSourceText(template)
-      this.setData({ template, sourceText })
+      this.setData({ template, sourceText, loading: false })
     } catch (error) {
-      wx.showToast({ title: '加载失败', icon: 'none' })
-    } finally {
-      this.setData({ loading: false })
+      this.setData({
+        loading: false,
+        loadFailed: true,
+        loadFailedMsg: error.message || '加载失败，请检查网络后重试',
+      })
     }
   },
 

@@ -1,7 +1,7 @@
 <view class="page-preview">
   <view class="preview-header">
     <text class="preview-title">{{title}}</text>
-    <text class="preview-delete" wx:if="{{!previewLoading && svgUrl}}" bindtap="deleteChart">删除</text>
+    <text class="preview-delete" wx:if="{{!previewLoading && svgUrl}}" bindtap="deleteChart" hover-class="hover-opacity" hover-stay-time="100">删除</text>
   </view>
 
   <!-- Loading -->

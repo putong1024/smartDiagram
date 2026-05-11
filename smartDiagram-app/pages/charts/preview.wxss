@@ -20,9 +20,6 @@
   color: #e74c3c;
   padding: 8rpx 16rpx;
 }
-.preview-delete:active {
-  opacity: 0.6;
-}
 .preview-body {
   flex: 1;
   padding: 24rpx;
@@ -53,7 +50,6 @@
 .retry-btn {
   width: 200rpx;
   height: 64rpx;
-  line-height: 64rpx;
   font-size: 26rpx;
   border-radius: 32rpx;
   background: #409eff;
@@ -81,7 +77,6 @@
 .export-btn {
   flex: 1;
   height: 80rpx;
-  line-height: 80rpx;
   border-radius: 12rpx;
   font-size: 28rpx;
   font-weight: 600;
@@ -105,4 +100,7 @@
 }
 .export-btn:active {
   opacity: 0.8;
+}
+.export-btn[disabled] {
+  opacity: 0.5;
 }

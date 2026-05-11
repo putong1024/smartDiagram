@@ -62,10 +62,11 @@
   margin-top: 28rpx;
   width: 100%;
   height: 88rpx;
-  line-height: 88rpx;
   border-radius: 12rpx;
   font-size: 32rpx;
   font-weight: 600;
+  background: #409eff;
+  color: #fff;
 }
 .tips {
   margin-top: 28rpx;
@@ -105,8 +106,12 @@
   gap: 16rpx;
 }
 .loading-spinner {
-  font-size: 64rpx;
-  animation: spin 1s linear infinite;
+  width: 48rpx;
+  height: 48rpx;
+  border: 4rpx solid #e4e7ed;
+  border-top-color: #409eff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 }
 @keyframes spin {
   0% { transform: rotate(0deg); }

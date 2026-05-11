@@ -71,12 +71,7 @@ CREATE TABLE \`order\` (
         wx.showToast({ title: '生成失败，请重试', icon: 'none' })
       }
     } catch (error) {
-      const msg = error.message || ''
-      if (msg.includes('401') || msg.includes('Login')) {
-        wx.switchTab({ url: '/pages/user/index' })
-      } else {
-        wx.showToast({ title: msg || '生成失败', icon: 'none' })
-      }
+      wx.showToast({ title: error.message || '生成失败，请稍后重试', icon: 'none' })
     } finally {
       this.setData({ loading: false })
     }

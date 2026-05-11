@@ -80,6 +80,8 @@ Page({
   },
 
   async downloadByUrl(url, format) {
+    wx.showLoading({ title: `正在导出 ${format.toUpperCase()}...` })
+
     // data URL → save to album or file
     if (url.startsWith('data:')) {
       if (format === 'png') {
@@ -91,7 +93,6 @@ Page({
     }
 
     // Remote URL → download first
-    wx.showLoading({ title: '下载中...' })
     try {
       const res = await this.downloadFile(url)
       wx.hideLoading()
@@ -99,14 +100,14 @@ Page({
       if (format === 'png') {
         wx.saveImageToPhotosAlbum({
           filePath: res.tempFilePath,
-          success: () => wx.showToast({ title: '已保存到相册', icon: 'success' }),
+          success: () => wx.showToast({ title: 'PNG 已保存到手机相册', icon: 'success' }),
           fail: () => this.saveFileByPath(res.tempFilePath, format),
         })
       } else {
         wx.saveFile({
           tempFilePath: res.tempFilePath,
           success: (saveRes) => {
-            wx.showToast({ title: `已导出为 .${format} 文件`, icon: 'success' })
+            wx.showToast({ title: `已保存 .${format} 文件`, icon: 'success' })
           },
           fail: () => wx.showToast({ title: '保存文件失败', icon: 'none' }),
         })
@@ -140,7 +141,7 @@ Page({
       fs.writeFileSync(tempPath, buffer)
       wx.saveImageToPhotosAlbum({
         filePath: tempPath,
-        success: () => wx.showToast({ title: '已保存到相册', icon: 'success' }),
+        success: () => wx.showToast({ title: 'PNG 已保存到手机相册', icon: 'success' }),
         fail: () => this.saveFile(dataUrl, 'png'),
       })
     } catch (err) {
@@ -175,7 +176,7 @@ Page({
   saveFileByPath(filePath, format) {
     wx.saveFile({
       tempFilePath: filePath,
-      success: () => wx.showToast({ title: `已导出为 .${format} 文件`, icon: 'success' }),
+      success: () => wx.showToast({ title: `已保存 .${format} 文件`, icon: 'success' }),
       fail: () => wx.showToast({ title: '保存文件失败', icon: 'none' }),
     })
   },

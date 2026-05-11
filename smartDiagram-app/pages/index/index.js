@@ -58,7 +58,7 @@ Page({
         hotTemplates: result && result.records ? result.records : result || [],
       })
     } catch (error) {
-      // Silent fail for hot templates
+      console.warn('Failed to load hot templates:', error.message)
     } finally {
       this.setData({ loading: false })
     }

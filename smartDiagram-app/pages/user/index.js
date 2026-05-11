@@ -61,14 +61,19 @@ Page({
             wx.showToast({ title: '登录成功', icon: 'success' })
             this.onShow()
           } else {
-            wx.showToast({ title: '登录失败', icon: 'none' })
+            wx.showToast({ title: '登录失败，服务器返回异常', icon: 'none' })
           }
         } catch (error) {
-          wx.showToast({ title: '登录失败', icon: 'none' })
+          const msg = (error.message || '').toLowerCase()
+          if (msg.includes('timeout') || msg.includes('network')) {
+            wx.showToast({ title: '网络异常，请检查网络后重试', icon: 'none' })
+          } else {
+            wx.showToast({ title: error.message || '登录失败', icon: 'none' })
+          }
         }
       },
       fail: () => {
-        wx.showToast({ title: '微信登录失败', icon: 'none' })
+        wx.showToast({ title: '微信登录失败，请重试', icon: 'none' })
       },
     })
   },
