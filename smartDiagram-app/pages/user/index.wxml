@@ -1,0 +1,57 @@
+<view class="page-user">
+  <!-- Profile Section -->
+  <view class="profile-card" wx:if="{{isLoggedIn}}">
+    <view class="profile-info">
+      <image class="avatar" src="{{avatarUrl}}" wx:if="{{avatarUrl}}" />
+      <view class="avatar avatar-placeholder" wx:else>{{displayName.charAt(0)}}</view>
+      <view class="profile-text">
+        <text class="nickname">{{displayName}}</text>
+        <text class="chart-total">{{chartCount}} 张图表</text>
+      </view>
+    </view>
+    <view class="stats-row">
+      <view class="stat-item">
+        <text class="stat-num">{{erCount}}</text>
+        <text class="stat-label">ER 图</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-num">{{flowCount}}</text>
+        <text class="stat-label">流程图</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-num">{{classCount}}</text>
+        <text class="stat-label">类图</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- Login Section -->
+  <view class="login-card" wx:else>
+    <view class="login-icon-text">绘</view>
+    <text class="login-title">绘小智</text>
+    <text class="login-desc">登录后可使用图表生成功能</text>
+    <button class="login-btn" bindtap="wxLogin">微信一键登录</button>
+  </view>
+
+  <!-- Menu -->
+  <view class="menu-group">
+    <view class="menu-item" bindtap="goToHome">
+      <text class="menu-label">首页</text>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goToTemplates">
+      <text class="menu-label">模板库</text>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item" bindtap="goToCharts">
+      <text class="menu-label">我的图表</text>
+      <text class="menu-arrow">›</text>
+    </view>
+  </view>
+
+  <button class="logout-btn" wx:if="{{isLoggedIn}}" bindtap="logout">退出登录</button>
+
+  <view class="footer">
+    <text class="footer-text">绘小智 v1.0.0</text>
+  </view>
+</view>

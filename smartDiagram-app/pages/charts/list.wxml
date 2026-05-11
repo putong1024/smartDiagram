@@ -1,0 +1,60 @@
+<view class="page-charts-list">
+  <scroll-view class="tabs" scroll-x enhanced show-scrollbar="{{false}}">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      wx:for-item="tab"
+      class="tab-item {{currentTab === tab.key ? 'active' : ''}}"
+      data-key="{{tab.key}}"
+      bindtap="switchTab"
+    >
+      {{tab.label}}
+    </view>
+  </scroll-view>
+
+  <view class="chart-list">
+    <view
+      wx:for="{{charts}}"
+      wx:key="id"
+      wx:for-item="chart"
+      class="chart-card"
+      data-id="{{chart.id}}"
+      bindtap="goToPreview"
+    >
+      <view class="card-thumb" style="background: {{thumbBg(chart.chartType)}}">
+        <image wx:if="{{chart.thumbnailUrl}}" src="{{chart.thumbnailUrl}}" mode="aspectFill" />
+        <text wx:else class="thumb-placeholder">{{typeLabel(chart.chartType)}}</text>
+      </view>
+      <view class="card-body">
+        <view class="card-top">
+          <text class="card-title">{{chart.title}}</text>
+          <text class="card-type type-{{chart.chartType}}">{{typeLabel(chart.chartType)}}</text>
+        </view>
+        <text class="card-time">{{formatTime(chart.createdAt)}}</text>
+      </view>
+      <view class="card-delete" data-id="{{chart.id}}" catchtap="deleteChart" wx:if="{{chart.id}}">
+        <text>删除</text>
+      </view>
+    </view>
+
+    <!-- Skeleton loading -->
+    <view wx:if="{{loading && charts.length === 0}}" class="skeleton-list">
+      <view wx:for="{{[1,2,3]}}" wx:key="*this" class="skeleton-card">
+        <view class="skeleton-thumb"></view>
+        <view class="skeleton-body">
+          <view class="skeleton-line skeleton-title"></view>
+          <view class="skeleton-line skeleton-time"></view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="!loading && charts.length === 0" class="empty">
+      <text class="empty-text">还没有图表，去首页生成一个吧</text>
+      <button class="empty-btn" bindtap="goToHome">去生成</button>
+    </view>
+
+    <view wx:if="loading && charts.length > 0" class="loading-more">
+      <text>加载中...</text>
+    </view>
+  </view>
+</view>

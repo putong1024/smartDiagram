@@ -1,0 +1,53 @@
+<view class="page-preview">
+  <view class="preview-header">
+    <text class="preview-title">{{title}}</text>
+    <text class="preview-delete" wx:if="{{!previewLoading && svgUrl}}" bindtap="deleteChart">删除</text>
+  </view>
+
+  <!-- Loading -->
+  <view class="preview-body" wx:if="{{previewLoading}}">
+    <view class="loading">加载中...</view>
+  </view>
+
+  <!-- Error -->
+  <view class="preview-body" wx:elif="{{errorMsg && !svgUrl}}">
+    <view class="error-state">
+      <text class="error-text">{{errorMsg}}</text>
+      <button class="retry-btn" bindtap="loadPreview">重试</button>
+    </view>
+  </view>
+
+  <!-- SVG Preview -->
+  <view class="preview-body" wx:elif="{{svgUrl}}">
+    <image class="preview-image" src="{{svgUrl}}" mode="widthFix" />
+  </view>
+
+  <!-- Empty -->
+  <view class="preview-body" wx:else>
+    <view class="empty-state">
+      <text class="empty-text">暂无预览</text>
+    </view>
+  </view>
+
+  <!-- Export bar -->
+  <view class="export-bar" wx:if="{{svgUrl && !previewLoading}}">
+    <button
+      class="export-btn export-svg"
+      loading="{{exportLoading && exportFormat === 'svg'}}"
+      disabled="{{exportLoading}}"
+      bindtap="exportSvg"
+    >SVG</button>
+    <button
+      class="export-btn export-png"
+      loading="{{exportLoading && exportFormat === 'png'}}"
+      disabled="{{exportLoading}}"
+      bindtap="exportPng"
+    >PNG</button>
+    <button
+      class="export-btn export-vsdx"
+      loading="{{exportLoading && exportFormat === 'vsdx'}}"
+      disabled="{{exportLoading}}"
+      bindtap="exportVsdx"
+    >VSDX</button>
+  </view>
+</view>

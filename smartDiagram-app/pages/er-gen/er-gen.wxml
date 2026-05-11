@@ -1,0 +1,42 @@
+<view class="page-er-gen">
+  <view class="section-header">
+    <text class="section-title">SQL → ER 图</text>
+    <text class="section-desc">粘贴 CREATE TABLE 语句，自动生成实体关系图</text>
+  </view>
+
+  <view class="input-card">
+    <textarea
+      class="sql-input"
+      placeholder="示例：&#10;CREATE TABLE `user` (&#10;  `id` BIGINT NOT NULL AUTO_INCREMENT,&#10;  `name` VARCHAR(64) NOT NULL,&#10;  PRIMARY KEY (`id`)&#10;);"
+      value="{{sqlInput}}"
+      bindinput="onInput"
+      maxlength="-1"
+      auto-height
+    />
+    <view class="input-toolbar">
+      <view class="toolbar-btn" bindtap="insertExample">
+        <text>填入示例</text>
+      </view>
+      <text class="toolbar-hint">支持 MySQL 建表语法</text>
+    </view>
+  </view>
+
+  <button class="gen-btn" type="primary" loading="{{loading}}" bindtap="generate" disabled="{{loading}}">
+    {{ loading ? '生成中...' : '生成 ER 图' }}
+  </button>
+
+  <view class="tips">
+    <text class="tips-title">💡 使用提示</text>
+    <text class="tips-item">• 支持多个 CREATE TABLE 语句</text>
+    <text class="tips-item">• 自动识别主键、字段类型和注释</text>
+    <text class="tips-item">• 生成后可导出 SVG / PNG / VSDX</text>
+  </view>
+
+  <!-- Loading overlay -->
+  <view wx:if="{{loading}}" class="loading-overlay">
+    <view class="loading-box">
+      <text class="loading-spinner">⟳</text>
+      <text class="loading-text">正在生成图表...</text>
+    </view>
+  </view>
+</view>

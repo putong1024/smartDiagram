@@ -1,0 +1,44 @@
+<view class="page-flow-gen">
+  <view class="section-header">
+    <text class="section-title">描述 → 流程图</text>
+    <text class="section-desc">用文字描述流程步骤，自动生成流程图</text>
+  </view>
+
+  <view class="input-card">
+    <textarea
+      class="flow-input"
+      placeholder="格式说明：&#10;步骤A -> 步骤B -> 步骤C&#10;&#10;分支语法：&#10;A -> {判断} -> [是] B / [否] C&#10;&#10;  (开始) 椭圆形节点&#10;  {判断} 菱形节点"
+      value="{{input}}"
+      bindinput="onInput"
+      maxlength="-1"
+      auto-height
+    />
+    <view class="input-toolbar">
+      <view class="toolbar-btn" bindtap="insertExample">
+        <text>填入示例</text>
+      </view>
+      <text class="toolbar-hint">支持分支和条件标注</text>
+    </view>
+  </view>
+
+  <button class="gen-btn" type="primary" loading="{{loading}}" bindtap="generate" disabled="{{loading}}">
+    {{ loading ? '生成中...' : '生成流程图' }}
+  </button>
+
+  <view class="tips">
+    <text class="tips-title">💡 语法说明</text>
+    <text class="tips-item">• A -> B  用箭头连接步骤</text>
+    <text class="tips-item">• {判断} 表示决策节点</text>
+    <text class="tips-item">• [条件] 标注分支条件</text>
+    <text class="tips-item">• / 分隔不同分支</text>
+    <text class="tips-item">• (开始) (结束) 为起止节点</text>
+  </view>
+
+  <!-- Loading overlay -->
+  <view wx:if="{{loading}}" class="loading-overlay">
+    <view class="loading-box">
+      <text class="loading-spinner">⟳</text>
+      <text class="loading-text">正在生成图表...</text>
+    </view>
+  </view>
+</view>

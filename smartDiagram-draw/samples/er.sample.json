@@ -1,0 +1,48 @@
+{
+  "type": "er",
+  "theme": "bw",
+  "title": "Order Domain",
+  "entities": [
+    {
+      "name": "user",
+      "comment": "用户",
+      "fields": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "is_pk": true
+        },
+        {
+          "name": "nickname",
+          "type": "varchar(64)",
+          "is_nullable": false
+        }
+      ]
+    },
+    {
+      "name": "user_chart",
+      "comment": "用户图表",
+      "fields": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "is_pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "is_nullable": false
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from_entity": "user",
+      "to_entity": "user_chart",
+      "from_field": "id",
+      "to_field": "user_id",
+      "type": "1:N"
+    }
+  ]
+}

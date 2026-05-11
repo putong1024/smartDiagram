@@ -1,0 +1,896 @@
+﻿# 绘小智 — 产品需求文档（PRD）
+
+> **版本**：V1.0  
+> **日期**：2026-05-07  
+> **作者**：绘小智产品团队  
+> **状态**：已评审 / 待启动开发  
+
+---
+
+## 目录
+
+1. [文档概述](#1-文档概述)
+2. [用户角色与用例](#2-用户角色与用例)
+3. [功能性需求](#3-功能性需求)
+4. [非功能性需求](#4-非功能性需求)
+5. [数据字典与主要实体设计](#5-数据字典与主要实体设计)
+6. [界面原型描述](#6-界面原型描述)
+7. [验收标准](#7-验收标准)
+8. [附录](#8-附录)
+
+---
+
+## 1. 文档概述
+
+### 1.1 项目背景
+
+创始人在4年半的Java开发生涯中承接了大量计算机专业毕设辅导，深刻体会到学生在撰写毕业论文 / 课程设计报告时面临的一个高频痛点——**画图太费劲**。ER图、流程图、类图、系统架构图……这些规范化图表是论文必不可少的组成部分，但学生往往需要花数小时乃至数天在 Visio、ProcessOn、draw.io 等工具中手工绘制，学习门槛高、重复劳动巨大。
+
+另一方面，学生手头已有大量可用于"推导出图表"的现成素材：建表 SQL、功能描述文档、Java/Python 代码片段。如果有一款工具能直接解析这些输入并生成规范图表，将极大提升论文写作效率。
+
+### 1.2 产品愿景
+
+**"粘贴即出图，导出就能用"**——让每一位大学生用最低的学习成本，获得符合学术论文插图规范的高质量图表。
+
+### 1.3 产品简介
+
+"绘小智"是一款面向大学生毕设/课设场景的图表快速生成工具，以微信小程序为载体。用户输入建表SQL、功能描述或代码片段，系统自动生成 ER 图、流程图、类图等规范图表，支持导出为 VSDX（Visio）、SVG、PNG 格式。
+
+### 1.4 文档范围
+
+本文档覆盖绘小智 V1.0 版本的全部功能需求、非功能需求、数据设计、界面原型描述及验收标准，用于指导设计、开发、测试及项目验收。
+
+### 1.5 术语定义
+
+| 术语 | 说明 |
+|------|------|
+| 图表资产 | 用户或系统生成的任何图表文件（含源数据、渲染结果） |
+| 规则解析 | 基于正则 + AST 的结构化文本解析，不依赖大模型 |
+| 模板 | 预置的图表骨架，用户替换关键字段即可生成图表 |
+| 渲染引擎 | 后端负责将解析结果绘制为图形并输出多格式的服务 |
+| OSS | 对象存储服务（如阿里云 OSS），用于存储图表文件和静态资源 |
+
+### 1.6 版本范围划定
+
+V1.0 聚焦"稳、准、快"：
+- **稳**：纯规则解析 + 模板生成，输出确定性强、可复现
+- **准**：ER图 / 流程图 / 类图 三类核心图表
+- **快**：简单图表 1 秒内出图，复杂图表 3 秒内
+
+---
+
+## 2. 用户角色与用例
+
+### 2.1 角色定义
+
+| 角色 | 代号 | 说明 |
+|------|------|------|
+| 学生用户 | Student | 微信小程序端主要使用者，需要生成毕设/课设图表 |
+| 管理员 | Admin | 后台 Web 端使用者，负责模板管理、用户管理、系统运维 |
+| 超级管理员 | SuperAdmin | 具有系统配置权限的高级管理员 |
+| 游客 | Visitor | 未登录用户，可浏览公开模板但不可生成图表 |
+
+### 2.2 核心用例图
+
+```
+┌─────────────────────────────────────────────┐
+│                 绘小智 V1.0                   │
+│                                               │
+│  ┌──────────┐          ┌──────────────┐       │
+│  │  学生用户  │          │    管理员      │       │
+│  └────┬─────┘          └──────┬───────┘       │
+│       │                       │               │
+│  ┌────┴───────────────────────┴──────┐        │
+│  │          微信小程序端               │        │
+│  │  · 微信登录                        │        │
+│  │  · SQL→ER图                      │        │
+│  │  · 描述→流程图                    │        │
+│  │  · 代码→类图                      │        │
+│  │  · 模板套用                       │        │
+│  │  · 在线预览/保存                  │        │
+│  │  · 导出SVG/PNG/VSDX              │        │
+│  │  · 历史记录                       │        │
+│  └───────────────────────────────────┘        │
+│                                               │
+│  ┌───────────────────────────────────┐        │
+│  │          后台管理Web端              │        │
+│  │  · 仪表盘                         │        │
+│  │  · 模板管理(CRUD)                 │        │
+│  │  · 用户管理                       │        │
+│  │  · 订单/付费管理(预留)            │        │
+│  │  · 图表资产库                     │        │
+│  │  · 系统配置                       │        │
+│  └───────────────────────────────────┘        │
+└─────────────────────────────────────────────┘
+```
+
+### 2.3 典型用例描述
+
+#### UC-01：SQL建表语句生成ER图
+
+| 属性 | 内容 |
+|------|------|
+| **用例编号** | UC-01 |
+| **用例名称** | 通过SQL建表语句生成ER图 |
+| **参与者** | 学生用户 |
+| **前置条件** | 用户已微信登录 |
+| **主流程** | 1. 用户进入"SQL转ER图"功能入口<br>2. 用户在文本区域粘贴/输入 CREATE TABLE 语句<br>3. 点击"生成ER图"按钮<br>4. 系统解析SQL，提取表名、字段、类型、主外键关系<br>5. 系统渲染ER图并在线预览<br>6. 用户可一键保存至"我的图表"或导出 |
+| **后置条件** | 图表保存至用户资产库，同时存入OSS |
+| **异常流程** | SQL语法错误 → 系统给出具体行号和错误提示<br>无可识别关系 → 独立实体图，提示 "未检测到外键关系" |
+
+#### UC-02：模板套用生成图表
+
+| 属性 | 内容 |
+|------|------|
+| **用例编号** | UC-02 |
+| **用例名称** | 套用预设模板快速生成图表 |
+| **参与者** | 学生用户 |
+| **前置条件** | 用户已登录 |
+| **主流程** | 1. 进入"模板库"<br>2. 浏览分类（ER图/流程图/类图）<br>3. 选择模板（如"图书管理系统ER图"）<br>4. 模板以可编辑形态展示，用户修改关键字段<br>5. 点击生成，预览最终图表<br>6. 保存或导出 |
+| **后置条件** | 用户可基于模板衍生出个人版本 |
+
+---
+
+## 3. 功能性需求
+
+### 3.1 系统架构概览
+
+```
+┌─────────────┐   ┌─────────────┐   ┌──────────────────┐
+│ 微信小程序端  │──▶│ Spring Boot │──▶│ Python 渲染引擎   │
+│ (原生开发)    │   │ (业务逻辑)   │   │ (图表生成+导出)    │
+└─────────────┘   └──────┬──────┘   └──────────────────┘
+                          │
+                 ┌────────┴────────┐
+                 │     MySQL       │
+                 └─────────────────┘
+                          │
+┌─────────────┐   ┌───────┴───────┐
+│ 管理后台 Web │──▶│  阿里云 OSS    │
+│   (Vue)      │   │ (图表文件存储)  │
+└─────────────┘   └───────────────┘
+```
+
+**技术选型说明**：
+- **后端业务逻辑**：Spring Boot（Java）——创始人团队的核心技术栈，生态成熟、性能稳定
+- **渲染引擎**：Python——`matplotlib` + `networkx` 做图论布局，`python-pptx` / `aspose-slides` 做 VSDX 输出，`cairosvg` 做 SVG 渲染，`Pillow` 处理 PNG。Python 在图形/数据处理领域的库生态远超 Java，且解析器编写效率高
+- **通信方式**：Spring Boot 通过 HTTP / 命令行调用 Python 渲染脚本，传 JSON 中间结果
+
+### 3.2 小程序端功能模块
+
+#### 3.2.1 用户认证模块
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-AUTH-001 | 支持微信一键登录（wx.login + 后端 code2session） | P0 |
+| F-AUTH-002 | 首次登录自动注册，绑定微信 openid | P0 |
+| F-AUTH-003 | 登录态使用 JWT Token 维护，有效期 7 天 | P0 |
+| F-AUTH-004 | 登录过期自动刷新或跳转登录页 | P1 |
+| F-AUTH-005 | 游客可浏览模板库，但生成图表时跳转登录 | P1 |
+
+#### 3.2.2 SQL转ER图模块
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-ER-001 | 提供文本输入区，支持粘贴/手动输入 CREATE TABLE 语句（支持 MySQL 语法） | P0 |
+| F-ER-002 | 解析器提取：表名、字段名、字段类型、长度/精度、是否非空、默认值、注释(COMMENT)、PRIMARY KEY、FOREIGN KEY、UNIQUE 约束 | P0 |
+| F-ER-003 | 自动识别表间外键关系，生成实体间连线及关系标注（1:1 / 1:N / N:M） | P0 |
+| F-ER-004 | 实体框以标准 ER 图样式展示：矩形分区（表名 / 字段列表） | P0 |
+| F-ER-005 | 主键字段以特殊标识（加粗或 PK 标记）显示 | P1 |
+| F-ER-006 | 当无外键关系时，以独立实体图展示，给出提示信息 | P1 |
+| F-ER-007 | SQL 语法错误时给出行号级错误提示，不崩溃 | P0 |
+| F-ER-008 | 支持多表批量输入（多个 CREATE TABLE 语句） | P0 |
+| F-ER-009 | 对话窗口中可调整字段中的特定内容，通过再次对话要求修改图表中的内容、样式 | P2 |
+
+#### 3.2.3 流程图生成模块
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-FLOW-001 | 支持两种输入方式：<br>A. 结构化文本描述（如"用户登录 → 验证账号 → [成功] → 进入首页；[失败] → 提示错误"）<br>B. 简单拖拽（备选，V1.0可降级为文本描述优先） | P0 (A)<br>P2 (B) |
+| F-FLOW-002 | 解析器识别节点、分支条件、循环结构、起止节点 | P0 |
+| F-FLOW-003 | 自动布局并渲染标准流程图（矩形-处理，菱形-判断，椭圆-起止） | P0 |
+| F-FLOW-004 | 支持从模板库选择流程图模板快速套用 | P1 |
+| F-FLOW-005 | 流程图生成后支持调整节点 | P2 |
+
+#### 3.2.4 类图生成模块
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-CLASS-001 | 支持粘贴 Java 代码片段，自动提取类名、属性、方法、可见性修饰符、类型标注 | P0 |
+| F-CLASS-002 | 支持识别类间关系：继承(extends)、实现(implements)、依赖(方法参数)、关联(成员变量)、聚合/组合 | P0 |
+| F-CLASS-003 | 类图以 UML 标准样式渲染：三格矩形（类名 / 属性 / 方法） | P0 |
+| F-CLASS-004 | 可见性符号：`+` public, `-` private, `#` protected | P0 |
+| F-CLASS-005 | V1.0 暂不要求支持多语言，仅限 Java；后续版本扩展 Python 等 | P0 |
+| F-CLASS-006 | 模板库中预置常见设计模式类图（如工厂模式、观察者模式） | P2 |
+
+#### 3.2.5 模板库模块
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-TMPL-001 | 模板按图表类型分类展示（ER图 / 流程图 / 类图） | P0 |
+| F-TMPL-002 | 每个模板展示缩略图、名称、适用场景描述 | P0 |
+| F-TMPL-003 | 用户点击模板进入编辑页，可修改关键字段后生成个人版本 | P0 |
+| F-TMPL-004 | 模板数据由管理后台维护（增删改查） | P0 |
+| F-TMPL-005 | 支持"使用此模板的人数"计数展示 | P2 |
+| F-TMPL-006 | 搜索模板（按名称 / 关键词） | P1 |
+
+#### 3.2.6 图表预览与导出模块
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-PREV-001 | 生成后以全屏/半屏模态展示图表预览，支持双指缩放和拖拽 | P0 |
+| F-PREV-002 | 图表以 SVG 矢量格式在预览中展示，保证缩放不失真 | P0 |
+| F-EXPORT-001 | 导出格式支持：SVG（矢量）、PNG（标清/高清 2x）、VSDX（Visio 可编辑格式） | P0 |
+| F-EXPORT-002 | PNG 导出自定义分辨率（默认 300dpi，满足论文插图要求） | P1 |
+| F-EXPORT-003 | SVG 导出直接下载到手机本地或转发至微信 | P0 |
+| F-EXPORT-004 | VSDX 导出兼容 Visio 2016 及以上版本 | P0 |
+| F-EXPORT-005 | 导出前可预览文件名，支持自定义命名 | P1 |
+
+#### 3.2.7 我的图表（历史记录）模块
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-HIST-001 | 按生成时间倒序展示用户所有图表，卡片式布局 | P0 |
+| F-HIST-002 | 每条记录显示缩略图、图表类型标签、标题、生成时间 | P0 |
+| F-HIST-003 | 单击进入预览，再次操作：重命名、删除、导出、重新生成 | P0 |
+| F-HIST-004 | 支持按图表类型筛选（ER / 流程图 / 类图） | P1 |
+| F-HIST-005 | 删除需二次确认，已删除加入回收站，30天后物理删除 | P2 |
+
+#### 3.2.8 用户中心模块
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-USER-001 | 展示微信头像、昵称 | P0 |
+| F-USER-002 | 展示已生成图表数量、存储用量 | P1 |
+| F-USER-003 | 意见反馈入口（跳转微信客服或表单） | P1 |
+| F-USER-004 | 关于页面（版本号、用户协议、隐私政策） | P1 |
+
+### 3.3 管理员后台 Web 端功能模块
+
+#### 3.3.1 仪表盘
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-DASH-001 | 核心指标卡片：累计用户数、今日新增用户、今日生图次数、累计生图次数 | P0 |
+| F-DASH-002 | 近30天生图趋势折线图 | P1 |
+| F-DASH-003 | 图表类型分布饼图 | P1 |
+| F-DASH-004 | 今日活跃用户列表（Top 20） | P1 |
+
+#### 3.3.2 图表模板管理
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-TMPL-MGT-001 | 模板列表，支持按类型筛选、按名称搜索 | P0 |
+| F-TMPL-MGT-002 | 新增模板：填写名称、类型、描述、上传源数据（JSON）、上传缩略图 | P0 |
+| F-TMPL-MGT-003 | 编辑模板：修改模板各字段、更新源数据 | P0 |
+| F-TMPL-MGT-004 | 删除模板（逻辑删除，不影响已使用该模板生成的用户图表） | P0 |
+| F-TMPL-MGT-005 | 模板启用/禁用开关（禁用后小程序端不展示） | P1 |
+| F-TMPL-MGT-006 | 预置常用系统模板：<br>- 图书管理系统ER图<br>- 学生选课系统ER图<br>- 电商订单ER图<br>- 用户注册登录流程图<br>- 审批流程图<br>- 简单工厂模式类图<br>- MVC架构类图 | P0 |
+
+#### 3.3.3 用户管理
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-USER-MGT-001 | 用户列表：微信昵称、头像、注册时间、最近活跃时间、生成图表数 | P0 |
+| F-USER-MGT-002 | 按昵称/openid搜索用户 | P0 |
+| F-USER-MGT-003 | 禁用/启用用户（禁用后不可生成新图表） | P1 |
+| F-USER-MGT-004 | 查看用户详情（含其所有图表列表） | P1 |
+
+#### 3.3.4 图表资产库
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-ASSET-001 | 展示所有用户生成的全部图表，支持按类型、时间筛选 | P0 |
+| F-ASSET-002 | 管理员可预览任一图表 | P0 |
+| F-ASSET-003 | 管理员可将用户图表"转为模板"（素材复用），弹出模板编辑表单预填内容 | P1 |
+| F-ASSET-004 | 批量导出图表（用于运营素材或质量审核） | P2 |
+
+#### 3.3.5 订单/付费管理（预留）
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-ORDER-001 | 订单列表：用户、金额、时间、状态 | P2 |
+| F-ORDER-002 | 订单详情查看 | P2 |
+| F-ORDER-003 | 充值套餐配置 | P2 |
+
+#### 3.3.6 系统配置
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-SYS-001 | 渲染服务参数配置：超时时间、并发数、导出默认 DPI | P1 |
+| F-SYS-002 | OSS配置：Bucket、Endpoint、CDN域名 | P1 |
+| F-SYS-003 | 操作日志查看（管理员操作审计） | P2 |
+
+### 3.4 渲染引擎（Python 侧）功能
+
+| 需求编号 | 需求描述 | 优先级 |
+|----------|----------|--------|
+| F-RENDER-001 | 接收 JSON 格式的中间表示（IR），渲染为图表 | P0 |
+| F-RENDER-002 | 输出格式：SVG、PNG（通过 Cairo/rasterizer）、VSDX（通过自定义 XML 组装） | P0 |
+| F-RENDER-003 | ER图渲染：实体矩形框、字段列表、外键连线、关系标注（1:1/1:N/N:M） | P0 |
+| F-RENDER-004 | 流程图渲染：起止椭圆、处理矩形、判断菱形、方向箭头、条件标注 | P0 |
+| F-RENDER-005 | 类图渲染：三格矩形、可见性前缀、关系连线（继承空心三角、实现虚线空心三角、关联实心箭头、聚合空心菱形、组合实心菱形） | P0 |
+| F-RENDER-006 | 自动布局算法：ER图用层次布局 / 力导向布局；流程图用从上到下拓扑布局；类图用从左到右层次布局 | P0 |
+| F-RENDER-007 | 所有文字渲染支持中文，字体使用思源黑体 / 宋体 | P0 |
+| F-RENDER-008 | 图表配色支持"学术黑白"和"彩色"两种主题（黑白主题适合论文插图） | P1 |
+| F-RENDER-009 | VSDX 导出确保生成的 xml 符合 Visio Schema，可在 Visio 中正常打开编辑 | P0 |
+
+---
+
+## 4. 非功能性需求
+
+### 4.1 性能要求
+
+| 指标 | 要求 | 备注 |
+|------|------|------|
+| 简单图表生成时间 | ≤ 1 秒 | 如单表 ER 图、5节点以下流程图 |
+| 复杂图表生成时间 | ≤ 3 秒 | 如10表+ ER 图、含分支循环的流程图 |
+| 小程序首页加载 | ≤ 2 秒 | 首屏可交互时间 |
+| 图表预览渲染 | ≤ 1 秒 | 从点击到可见 |
+| API 接口响应 | ≤ 200ms (P95) | 除渲染接口外的一般 CRUD |
+| 并发支持 | ≥ 500 QPS | 峰值（3-5月毕设季）预估日活 500-2000 |
+
+### 4.2 可用性要求
+
+| 指标 | 要求 |
+|------|------|
+| 系统可用率 | ≥ 99.5%（月维度） |
+| 计划内停机 | 凌晨 2:00-4:00，提前公告 |
+| 故障恢复时间 | ≤ 30 分钟 |
+
+### 4.3 安全要求
+
+| 需求 | 说明 |
+|------|------|
+| 接口鉴权 | 所有 API 需 JWT Token 鉴权，管理后台需角色权限校验 |
+| 数据传输 | 全站 HTTPS |
+| SQL注入防护 | 后端使用参数化查询；SQL输入仅做解析，不执行 |
+| OSS访问控制 | 用户图表文件使用带签名的临时URL，有效期 10 分钟 |
+| 敏感信息 | 不在日志/响应中泄露 openid、手机号等 |
+| XSS防护 | 前端输出转义，CSP 头配置 |
+
+### 4.4 可维护性要求
+
+- 后端模块化设计，解析器与渲染器解耦，便于后续扩展新图表类型
+- Python 渲染脚本独立部署，可单独升级和灰度
+- 配置外部化（渲染参数、OSS 配置等通过配置文件/环境变量注入）
+- 关键操作记录日志（生图请求、导出、模板变更）
+
+### 4.5 图表输出质量要求
+
+- 线条清晰，无锯齿，符合学术论文插图规范
+- 默认为黑白友好配色（灰度打印不丢失信息）
+- 中文字体渲染正确，无乱码
+- SVG 导出保留可编辑性（文本不转路径，或提供可选的转路径模式）
+- VSDX 导出在 Visio 2016/2019/365 中打开排版一致
+
+### 4.6 兼容性要求
+
+| 端 | 要求 |
+|----|------|
+| 微信小程序 | 微信 8.0+，基础库 3.0+ |
+| 管理后台 | Chrome 90+ / Edge 90+ / Firefox 90+ |
+| VSDX兼容 | Microsoft Visio 2016 / 2019 / Microsoft 365 Visio 桌面版 |
+
+### 4.7 容错性要求
+
+- SQL 解析器对常见不规范写法进行友好提示（而非直接崩溃），如：
+  - 缺少分号 → "第X行末尾可能缺少分号"
+  - 字段类型拼写错误 → "第X行的类型 'varcha' 可能为 'varchar' 的拼写错误"
+  - 不支持的数据类型（如 MySQL 特有类型超出覆盖范围）→ "暂不支持类型 'geometry'，已跳过该字段"
+- 渲染超时自动重试一次，仍失败则返回友好错误页
+- OSS 上传失败自动重试 2 次，均失败则降级为本地存储并告警
+
+---
+
+## 5. 数据字典与主要实体设计
+
+### 5.1 ER 图（数据库实体关系）
+
+```sql
+-- 用户表
+CREATE TABLE `user` (
+    `id`              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '用户ID',
+    `openid`          VARCHAR(64)   NOT NULL COMMENT '微信openid',
+    `unionid`         VARCHAR(64)   DEFAULT NULL COMMENT '微信unionid',
+    `nickname`        VARCHAR(64)   DEFAULT NULL COMMENT '微信昵称',
+    `avatar_url`      VARCHAR(512)  DEFAULT NULL COMMENT '微信头像URL',
+    `status`          TINYINT       NOT NULL DEFAULT 1 COMMENT '状态: 1-正常 2-已禁用',
+    `last_login_at`   DATETIME      DEFAULT NULL COMMENT '最近登录时间',
+    `created_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_openid` (`openid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
+
+-- 图表模板表
+CREATE TABLE `chart_template` (
+    `id`              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '模板ID',
+    `name`            VARCHAR(128)  NOT NULL COMMENT '模板名称',
+    `chart_type`      VARCHAR(32)   NOT NULL COMMENT '图表类型: er / flow / class',
+    `description`     VARCHAR(512)  DEFAULT NULL COMMENT '适用场景描述',
+    `source_data`     JSON          NOT NULL COMMENT '模板源数据(IR中间表示)',
+    `thumbnail_url`   VARCHAR(512)  DEFAULT NULL COMMENT '缩略图OSS URL',
+    `use_count`       INT           NOT NULL DEFAULT 0 COMMENT '使用次数',
+    `status`          TINYINT       NOT NULL DEFAULT 1 COMMENT '状态: 1-启用 2-禁用',
+    `created_by`      BIGINT        DEFAULT NULL COMMENT '创建者(管理员ID)',
+    `created_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_chart_type` (`chart_type`),
+    KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='图表模板表';
+
+-- 用户图表资产表
+CREATE TABLE `user_chart` (
+    `id`              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '图表ID',
+    `user_id`         BIGINT        NOT NULL COMMENT '用户ID',
+    `title`           VARCHAR(256)  NOT NULL COMMENT '图表标题',
+    `chart_type`      VARCHAR(32)   NOT NULL COMMENT '图表类型: er / flow / class',
+    `source_input`    TEXT          DEFAULT NULL COMMENT '原始输入(SQL/描述/代码)',
+    `ir_data`         JSON          NOT NULL COMMENT '图表中间表示(IR)',
+    `svg_url`         VARCHAR(512)  DEFAULT NULL COMMENT 'SVG文件OSS URL',
+    `png_url`         VARCHAR(512)  DEFAULT NULL COMMENT 'PNG文件OSS URL',
+    `vsdx_url`        VARCHAR(512)  DEFAULT NULL COMMENT 'VSDX文件OSS URL',
+    `thumbnail_url`   VARCHAR(512)  DEFAULT NULL COMMENT '缩略图OSS URL',
+    `source_template_id` BIGINT     DEFAULT NULL COMMENT '来源模板ID(NULL为自定义)',
+    `status`          TINYINT       NOT NULL DEFAULT 1 COMMENT '状态: 1-正常 2-已删除(回收站)',
+    `deleted_at`      DATETIME      DEFAULT NULL COMMENT '删除时间',
+    `created_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_user_id` (`user_id`),
+    KEY `idx_chart_type` (`chart_type`),
+    KEY `idx_status` (`status`),
+    KEY `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户图表资产表';
+
+-- 管理员用户表
+CREATE TABLE `admin_user` (
+    `id`              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '管理员ID',
+    `username`        VARCHAR(64)   NOT NULL COMMENT '用户名',
+    `password_hash`   VARCHAR(256)  NOT NULL COMMENT '密码哈希(BCrypt)',
+    `role`            VARCHAR(32)   NOT NULL DEFAULT 'admin' COMMENT '角色: admin / super_admin',
+    `nickname`        VARCHAR(64)   DEFAULT NULL COMMENT '显示名称',
+    `status`          TINYINT       NOT NULL DEFAULT 1 COMMENT '状态: 1-正常 2-已禁用',
+    `last_login_at`   DATETIME      DEFAULT NULL COMMENT '最近登录时间',
+    `created_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='管理员用户表';
+
+-- 图表生成日志表（用于统计和排查）
+CREATE TABLE `chart_generation_log` (
+    `id`              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '日志ID',
+    `user_id`         BIGINT        DEFAULT NULL COMMENT '用户ID(游客为NULL)',
+    `chart_type`      VARCHAR(32)   NOT NULL COMMENT '图表类型',
+    `input_summary`   VARCHAR(256)  DEFAULT NULL COMMENT '输入摘要(截断)',
+    `duration_ms`     INT           NOT NULL COMMENT '生成耗时(ms)',
+    `status`          VARCHAR(16)   NOT NULL COMMENT '状态: success / fail',
+    `error_msg`       VARCHAR(1024) DEFAULT NULL COMMENT '错误信息',
+    `ip_address`      VARCHAR(64)   DEFAULT NULL COMMENT '请求IP',
+    `created_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_user_id` (`user_id`),
+    KEY `idx_created_at` (`created_at`),
+    KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='图表生成日志表';
+
+-- 订单表（V2.0 预留）
+CREATE TABLE `order` (
+    `id`              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '订单ID',
+    `order_no`        VARCHAR(32)   NOT NULL COMMENT '订单编号',
+    `user_id`         BIGINT        NOT NULL COMMENT '用户ID',
+    `amount`          DECIMAL(10,2) NOT NULL COMMENT '订单金额',
+    `status`          VARCHAR(16)   NOT NULL COMMENT '状态: pending / paid / cancelled / refunded',
+    `payment_method`  VARCHAR(32)   DEFAULT NULL COMMENT '支付方式',
+    `paid_at`         DATETIME      DEFAULT NULL COMMENT '支付时间',
+    `created_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at`      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_order_no` (`order_no`),
+    KEY `idx_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单表(预留)';
+```
+
+### 5.2 核心实体关系说明
+
+```
+user (1) ──── (N) user_chart
+  │
+  │ 一个用户可生成多张图表
+  │
+user_chart (N) ──── (1) chart_template
+  │
+  │ 一张图表可能来源于一个模板(可为空)
+  │
+admin_user (1) ──── (N) chart_template
+  │
+  │ 一个管理员可创建多个模板
+```
+
+### 5.3 中间表示（IR）JSON 数据结构
+
+渲染引擎不直接处理 SQL / 代码，而是接收标准化的 IR JSON。三种图表类型的 IR 结构如下：
+
+#### ER图 IR
+
+```json
+{
+  "type": "er",
+  "theme": "bw",
+  "entities": [
+    {
+      "name": "user",
+      "comment": "用户表",
+      "fields": [
+        {"name": "id", "type": "BIGINT", "is_pk": true, "is_nullable": false, "comment": "用户ID"},
+        {"name": "openid", "type": "VARCHAR(64)", "is_pk": false, "is_nullable": false, "comment": "微信openid"}
+      ]
+    }
+  ],
+  "relations": [
+    {"from": "user", "to": "user_chart", "from_field": "id", "to_field": "user_id", "type": "1:N"}
+  ]
+}
+```
+
+#### 流程图 IR
+
+```json
+{
+  "type": "flow",
+  "theme": "bw",
+  "nodes": [
+    {"id": "start", "label": "开始", "shape": "ellipse"},
+    {"id": "n1", "label": "验证账号密码", "shape": "rect"},
+    {"id": "n2", "label": "是否通过验证", "shape": "diamond"},
+    {"id": "end_ok", "label": "进入首页", "shape": "ellipse"},
+    {"id": "end_fail", "label": "提示错误", "shape": "ellipse"}
+  ],
+  "edges": [
+    {"from": "start", "to": "n1"},
+    {"from": "n1", "to": "n2"},
+    {"from": "n2", "to": "end_ok", "label": "是"},
+    {"from": "n2", "to": "end_fail", "label": "否"}
+  ]
+}
+```
+
+#### 类图 IR
+
+```json
+{
+  "type": "class",
+  "theme": "bw",
+  "classes": [
+    {
+      "name": "UserService",
+      "package": "com.example.service",
+      "attributes": [
+        {"name": "userRepository", "type": "UserRepository", "visibility": "private"}
+      ],
+      "methods": [
+        {"name": "findById", "return_type": "User", "visibility": "public", "params": [{"name": "id", "type": "Long"}]}
+      ]
+    }
+  ],
+  "relations": [
+    {"from": "UserService", "to": "UserRepository", "type": "association"}
+  ]
+}
+```
+
+---
+
+## 6. 界面原型描述
+
+### 6.1 微信小程序端
+
+#### 6.1.1 首页
+
+- **顶部**：应用 Logo + "绘小智"标题；右侧用户头像（点击进入个人中心）
+- **中部横幅**：轮播 Banner（功能介绍 / 热门模板推荐）
+- **三大功能入口**（卡片式，每行一个）：
+  - "SQL转ER图" — 图标+简要说明"+粘贴建表SQL，自动生成ER图"
+  - "描述转流程图" — 图标+简要说明"+描述流程，自动生成流程图"
+  - "代码转类图" — 图标+简要说明"+粘贴Java代码，自动生成类图"
+- **底部**："模板库"入口卡片（横向滚动推荐 4-6 个热门模板缩略图）
+- **底部导航栏**：首页 / 模板库 / 我的图表 / 我的
+
+#### 6.1.2 SQL转ER图页面
+
+- **顶部**：标题"SQL → ER图" + 返回按钮
+- **主体区域**：占页面 50% 高度的大文本输入框，placeholder 为"在此粘贴 CREATE TABLE 语句，支持多表…"
+- **底部区域**：蓝色"生成ER图"按钮（全宽），下方灰色小字"支持 MySQL 语法"
+- **生成后**：文本区收起至页面顶部 20% 高度，下方 80% 展示生成的 ER 图 SVG 预览（可双指缩放拖拽）
+- **预览下方操作栏**：
+  - 保存按钮（★收藏图标）
+  - 导出下拉（SVG / PNG / VSDX）
+  - 重新生成按钮
+  - 修改按钮（点击后回到文本输入状态，保留当前SQL）
+
+#### 6.1.3 模板库页面
+
+- **顶部**：搜索框（按名称/关键词搜索）
+- **分类标签栏**：全部 / ER图 / 流程图 / 类图（横向滑动 tabs）
+- **模板列表**：纵向瀑布流/列表，每个模板卡片包含：
+  - 模板缩略图（示意图）
+  - 模板名称
+  - 适用场景一句话描述
+  - 使用人数
+- **点击模板** → 进入模板详情/编辑页
+
+#### 6.1.4 模板编辑页
+
+- **顶部**：模板名称
+- **中部**：可编辑的文本/字段输入区（根据图表类型展示不同表单）
+  - ER图模板：表名列表 + 字段编辑（可增删行）
+  - 流程图模板：步骤列表 + 分支条件编辑
+  - 类图模板：类名/属性/方法编辑器
+- **底部**：蓝色"生成我的图表"按钮
+
+#### 6.1.5 我的图表页面
+
+- **顶部**：标题"我的图表" + 筛选标签（全部 / ER / 流程 / 类图）
+- **列表区域**：卡片式竖向滚动，每张卡片包含：
+  - 左侧：缩略图
+  - 右侧：标题、图表类型标签、生成时间
+  - 右下角：更多操作菜单（…图标）——导出/重命名/删除
+- **空状态**：插画+提示"还没有生成过图表，去首页试试吧~"
+
+#### 6.1.6 个人中心页面
+
+- **顶部**：头像 + 昵称
+- **统计区**：已生成图表数 / 存储用量
+- **功能列表**：意见反馈 / 关于绘小智 / 设置
+- **底部**：退出登录按钮
+
+### 6.2 管理员后台 Web 端
+
+#### 6.2.1 整体布局
+
+- **左侧边栏**（深色背景，固定宽度 240px）：
+  - Logo + "绘小智管理后台"
+  - 菜单项：仪表盘 / 模板管理 / 用户管理 / 图表资产库 / 订单管理 / 系统配置
+- **右侧主内容区**（浅灰背景）：面包屑导航 + 页面内容
+
+#### 6.2.2 仪表盘
+
+- **顶部** 4 个统计卡片（横向排列）：累计用户、今日新增、今日生图、累计生图
+- **左侧**（占 60% 宽）：近30天生图趋势折线图
+- **右侧**（占 40% 宽）：图表类型分布饼图
+- **底部**：今日活跃用户表格（头像、昵称、生图次数、最近活跃时间）
+
+#### 6.2.3 模板管理页
+
+- **顶部工具栏**：类型筛选下拉框 + 搜索框 + "新增模板"按钮（蓝色主操作）
+- **表格**：序号 / 缩略图 / 模板名称 / 类型 / 使用次数 / 状态（启用/禁用开关）/ 操作（编辑/删除）
+- **分页**：底部页码
+
+#### 6.2.4 新增/编辑模板弹窗
+
+- **抽屉式侧边表单**（从右侧滑出，宽 600px）：
+  - 模板名称（文本输入）
+  - 图表类型（下拉选择：ER图 / 流程图 / 类图）
+  - 适用场景描述（文本输入）
+  - 缩略图上传（拖拽上传区域）
+  - 源数据编辑器（代码编辑器，JSON格式，带语法高亮和校验）
+- **底部按钮**：取消 / 保存
+
+#### 6.2.5 用户管理页
+
+- **表格**：头像 / 昵称 / openid(脱敏) / 注册时间 / 最近活跃 / 生图数 / 状态 / 操作
+- **操作**：查看详情（弹窗展示该用户所有图表）/ 禁用/启用
+- **搜索**：按昵称或 openid 搜索
+
+#### 6.2.6 图表资产库页
+
+- **栅格布局**：图表以卡片形式展示（缩略图 + 标题 + 类型标签 + 所属用户昵称 + 时间）
+- **工具栏**：类型筛选 + 时间排序 + "转为模板"按钮（选中后可用）
+- **点击卡片**→ 预览大图
+
+#### 6.2.7 系统配置页
+
+- **表单布局**（分组 card）：
+  - 渲染配置：超时时间(秒)输入框、最大并发数输入框、默认 DPI 输入框
+  - OSS配置：Bucket、Endpoint、CDN域名
+  - 底部：保存按钮
+
+---
+
+## 7. 验收标准
+
+### 7.1 小程序端验收
+
+| 编号 | 验收项 | 通过条件 |
+|------|--------|----------|
+| AC-MP-01 | 微信登录 | 用户点击微信登录后成功获取头像昵称，进入首页 |
+| AC-MP-02 | SQL→ER图（基础） | 输入合法的单表 CREATE TABLE 语句，1秒内生成ER图，表格包含表名+所有字段 |
+| AC-MP-03 | SQL→ER图（多表+关系） | 输入 2 个含外键的 CREATE TABLE 语句，生成带关系连线的 ER 图 |
+| AC-MP-04 | SQL→ER图（容错） | 输入含语法错误的SQL，显示具体行号和错误提示，系统不崩溃 |
+| AC-MP-05 | 描述→流程图 | 输入"开始→判断是否登录→[是]→进入主页；[否]→跳转登录"，生成含判断节点的流程图 |
+| AC-MP-06 | 代码→类图 | 粘贴含继承关系的 2 个 Java 类，生成标准 UML 类图含父子关系连线 |
+| AC-MP-07 | 模板套用 | 从模板库选择"图书管理系统ER图"，修改表名后生成个人版本 |
+| AC-MP-08 | SVG导出 | 点击导出SVG，文件可下载到手机，在浏览器/Visio中矢量无损打开 |
+| AC-MP-09 | PNG导出 | 点击导出PNG(高清)，分辨率 ≥ 300dpi，插入 Word 后清晰 |
+| AC-MP-10 | VSDX导出 | 导出VSDX文件，在 Visio 2019 中正常打开并可编辑每个图形元素 |
+| AC-MP-11 | 历史记录 | "我的图表"页展示所有已生成图表，可按类型筛选，可删除 |
+| AC-MP-12 | 未登录拦截 | 游客浏览模板库，点击"生成"时弹出微信登录 |
+
+### 7.2 管理后台验收
+
+| 编号 | 验收项 | 通过条件 |
+|------|--------|----------|
+| AC-ADM-01 | 登录 | 管理员凭用户名密码登录后台 |
+| AC-ADM-02 | 仪表盘 | 仪表盘正确展示用户数、生图次数、趋势图等统计数据 |
+| AC-ADM-03 | 模板CRUD | 可新增、编辑、删除模板；小程序端实时反映变更 |
+| AC-ADM-04 | 模板禁用 | 禁用模板后小程序端不再展示，已使用该模板的用户图表不受影响 |
+| AC-ADM-05 | 用户管理 | 可查看用户列表、搜索用户、禁用/启用用户 |
+| AC-ADM-06 | 图表资产库 | 可查看所有用户图表，预览大图，将图表转为模板 |
+| AC-ADM-07 | 权限 | 非管理员无法访问后台任何页面（跳转登录） |
+
+### 7.3 性能验收
+
+| 编号 | 验收项 | 通过条件 |
+|------|--------|----------|
+| AC-PERF-01 | 简单图表生成 | 单表ER图生成时间 ≤ 1 秒（P95） |
+| AC-PERF-02 | 复杂图表生成 | 10表+关系ER图生成时间 ≤ 3 秒（P95） |
+| AC-PERF-03 | 并发压测 | 500 QPS 持续 5 分钟，错误率 < 1%，P95 响应 ≤ 3s |
+
+### 7.4 质量验收
+
+| 编号 | 验收项 | 通过条件 |
+|------|--------|----------|
+| AC-QUAL-01 | 黑白打印 | 所有图表类型均支持黑白主题，灰度打印后线条和文字清晰可辨 |
+| AC-QUAL-02 | 中文渲染 | 图表中所有中文无乱码、无重叠、字号统一 |
+| AC-QUAL-03 | Visio兼容 | VSDX 导出文件在 Visio 2016/2019/365 中打开排版一致，无元素丢失 |
+
+---
+
+## 8. 附录
+
+### 8.1 技术架构选型理由详述
+
+**为什么渲染引擎选 Python 而非 Java？**
+
+| 维度 | Java | Python |
+|------|------|--------|
+| 图形库 | JFreeChart、Apache Batik（SVG）；VSDX 生成需自行拼 XML | matplotlib（通用/Cairo后端）、networkx（图布局）、Pillow（图像处理）生态成熟 |
+| VSDX生成 | 无成熟库 | 可直接拼装 Open XML，也可用 aspose-slides |
+| 开发效率 | 代码量大，调试周期长 | 脚本化开发，所见即所得调试 |
+| SVG精细控制 | Batik 可满足，但社区活跃度低 | svgwrite / cairosvg 活跃维护 |
+| 团队技能 | 创始人精通 Java，但图形处理非其核心领域 | Python 在科学计算/可视化领域是事实标准 |
+
+结论：**Spring Boot 做业务网关和 CRUD（Java 优势），Python 做渲染引擎（Python 优势），通过 JSON IR 解耦协作。**
+
+### 8.2 微信小程序必要配置
+
+```json5
+// app.json 关键配置
+{
+  "pages": [
+    "pages/index/index",         // 首页
+    "pages/er-gen/er-gen",       // SQL转ER图
+    "pages/flow-gen/flow-gen",   // 描述转流程图
+    "pages/class-gen/class-gen", // 代码转类图
+    "pages/templates/list",      // 模板库
+    "pages/templates/detail",    // 模板详情/编辑
+    "pages/charts/list",         // 我的图表
+    "pages/charts/preview",      // 图表预览
+    "pages/user/index"           // 个人中心
+  ],
+  "window": {
+    "navigationBarTitleText": "绘小智"
+  },
+  "tabBar": {
+    "list": [
+      {"pagePath": "pages/index/index", "text": "首页", "iconPath": "..."},
+      {"pagePath": "pages/templates/list", "text": "模板库", "iconPath": "..."},
+      {"pagePath": "pages/charts/list", "text": "我的图表", "iconPath": "..."},
+      {"pagePath": "pages/user/index", "text": "我的", "iconPath": "..."}
+    ]
+  }
+}
+```
+
+### 8.3 关键 API 接口清单
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/api/wx/login` | 微信登录（code换token） |
+| POST | `/api/chart/generate/er` | 生成ER图 |
+| POST | `/api/chart/generate/flow` | 生成流程图 |
+| POST | `/api/chart/generate/class` | 生成类图 |
+| GET | `/api/chart/{id}/preview` | 获取图表预览(SVG) |
+| GET | `/api/chart/{id}/export/{format}` | 导出图表文件 |
+| GET | `/api/chart/my?type=&page=&size=` | 我的图表列表 |
+| DELETE | `/api/chart/{id}` | 删除图表 |
+| GET | `/api/template/list?type=&keyword=` | 模板列表 |
+| POST | `/api/admin/auth/login` | 管理员登录 |
+| GET | `/api/admin/dashboard` | 仪表盘数据 |
+| POST | `/api/admin/template` | 新增模板 |
+| PUT | `/api/admin/template/{id}` | 编辑模板 |
+| DELETE | `/api/admin/template/{id}` | 删除模板 |
+| GET | `/api/admin/users` | 用户列表 |
+| PUT | `/api/admin/users/{id}/status` | 禁用/启用用户 |
+| GET | `/api/admin/assets` | 图表资产库 |
+| POST | `/api/admin/assets/{id}/to-template` | 图表转模板 |
+
+### 8.4 项目里程碑建议
+
+| 阶段 | 周期 | 产出 |
+|------|------|------|
+| 需求评审 | 第1周 | 本文档最终签批版 |
+| 技术设计 | 第2-3周 | 技术方案文档、数据库脚本、接口文档 |
+| 核心开发 | 第4-10周 | 三端（小程序/后端/渲染引擎）并行开发，每周迭代 |
+| 联调测试 | 第11-12周 | 集成测试、性能压测 |
+| 内测 | 第13周 | 内部种子用户测试，Bug修复 |
+| 上线 | 第14周 | 发布 V1.0，正式开放 |
+
+### 8.5 SQL解析器 PlantUML 参考
+
+以下为 SQL 解析器核心流程的 PlantUML 描述：
+
+```plantuml
+@startuml
+start
+
+:接收 SQL 文本输入;
+
+:预处理;
+note right
+  1. 移除注释 (-- 和 /* */)
+  2. 统一换行符
+  3. 移除多余空白
+end note
+
+:按 CREATE TABLE 分割;
+note right
+  正则: CREATE\s+TABLE\s+
+  支持 IF NOT EXISTS
+end note
+
+while (还有下一段?) is (是)
+  :提取表名;
+  note right
+    正则捕获:
+    CREATE TABLE [IF NOT EXISTS] `table_name` (
+  end note
+
+  :提取字段列表;
+  note right
+    按逗号分割括号内内容
+    每个字段解析:
+    - 字段名
+    - 数据类型(含长度/精度)
+    - 约束(NOT NULL/DEFAULT/AUTO_INCREMENT)
+    - 注释(COMMENT)
+  end note
+
+  :提取约束;
+  note right
+    - PRIMARY KEY
+    - FOREIGN KEY ... REFERENCES
+    - UNIQUE KEY
+  end note
+
+  :构建实体对象;
+endwhile (否)
+
+:遍历所有实体，匹配外键关系;
+
+:构建 ER 图 IR JSON;
+
+:返回 IR JSON 给渲染引擎;
+
+stop
+@enduml
+```
+
+---
+
+> **文档状态**：待评审  
+> **下次更新**：评审后根据反馈修订  
+> **分发对象**：产品、设计、开发、测试团队

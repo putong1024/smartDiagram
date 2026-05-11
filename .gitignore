@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+__pycache__/
+
+# Build outputs
+dist/
+target/
+*.egg-info/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.development
+.env.production
+.env.*.local
+
+# Logs
+*.log
+logs/
+
+# Python
+*.pyc
+*.pyo
+.pytest_cache/
+venv/
+.venv/
+
+# Java
+*.class
+*.jar
+*.war
+
+# Temp / test outputs
+*.tmp
+temp/
+test-output/
+
+# Mini Program
+*.zip
+
+# Claude
+.claude/

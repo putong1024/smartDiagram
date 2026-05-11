@@ -1,0 +1,43 @@
+<view class="page-class-gen">
+  <view class="section-header">
+    <text class="section-title">代码 → 类图</text>
+    <text class="section-desc">粘贴 Java 源代码，自动生成 UML 类图</text>
+  </view>
+
+  <view class="input-card">
+    <textarea
+      class="code-input"
+      placeholder="示例：&#10;public class User {&#10;    private Long id;&#10;    private String name;&#10;    public String getName() { }&#10;}"
+      value="{{input}}"
+      bindinput="onInput"
+      maxlength="-1"
+      auto-height
+    />
+    <view class="input-toolbar">
+      <view class="toolbar-btn" bindtap="insertExample">
+        <text>填入示例</text>
+      </view>
+      <text class="toolbar-hint">支持 Java 类/接口/继承</text>
+    </view>
+  </view>
+
+  <button class="gen-btn" type="primary" loading="{{loading}}" bindtap="generate" disabled="{{loading}}">
+    {{ loading ? '生成中...' : '生成类图' }}
+  </button>
+
+  <view class="tips">
+    <text class="tips-title">💡 使用提示</text>
+    <text class="tips-item">• 支持 class、interface、abstract class</text>
+    <text class="tips-item">• 自动识别 extends / implements 关系</text>
+    <text class="tips-item">• 识别字段可见性和类型</text>
+    <text class="tips-item">• 识别方法参数和返回类型</text>
+  </view>
+
+  <!-- Loading overlay -->
+  <view wx:if="{{loading}}" class="loading-overlay">
+    <view class="loading-box">
+      <text class="loading-spinner">⟳</text>
+      <text class="loading-text">正在生成图表...</text>
+    </view>
+  </view>
+</view>

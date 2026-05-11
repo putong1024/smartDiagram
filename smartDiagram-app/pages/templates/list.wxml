@@ -1,0 +1,63 @@
+<view class="page-template-list">
+  <view class="search-bar">
+    <input
+      class="search-input"
+      placeholder="搜索模板名称"
+      value="{{keyword}}"
+      bindinput="onInput"
+      bindconfirm="onSearch"
+      confirm-type="search"
+    />
+    <view class="search-btn" bindtap="onSearch">
+      <text>搜索</text>
+    </view>
+  </view>
+
+  <scroll-view class="tabs" scroll-x enhanced show-scrollbar="{{false}}">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      wx:for-item="tab"
+      class="tab-item {{currentTab === tab.key ? 'active' : ''}}"
+      data-key="{{tab.key}}"
+      bindtap="switchTab"
+    >
+      {{tab.label}}
+    </view>
+  </scroll-view>
+
+  <view class="template-list">
+    <view
+      wx:for="{{templates}}"
+      wx:key="id"
+      wx:for-item="template"
+      class="template-card"
+      data-id="{{template.id}}"
+      bindtap="goToDetail"
+    >
+      <view class="card-header">
+        <text class="card-name">{{template.name}}</text>
+        <text class="card-type type-{{template.chartType}}">{{typeLabel(template.chartType)}}</text>
+      </view>
+      <text class="card-desc" wx:if="{{template.description}}">{{template.description}}</text>
+      <view class="card-meta">
+        <text>{{template.useCount || 0}} 次使用</text>
+      </view>
+    </view>
+
+    <view wx:if="!loading && templates.length === 0" class="empty">
+      <text class="empty-text">暂无模板</text>
+      <button class="empty-btn" bindtap="clearSearch" wx:if="{{keyword || currentTab !== 'all'}}">清除筛选</button>
+      <button class="empty-btn" bindtap="goToHome" wx:else>去首页看看</button>
+    </view>
+
+    <!-- Skeleton loading -->
+    <view wx:if="loading" class="skeleton-list">
+      <view wx:for="{{[1,2,3]}}" wx:key="*this" class="skeleton-card">
+        <view class="skeleton-line skeleton-name"></view>
+        <view class="skeleton-line skeleton-desc"></view>
+        <view class="skeleton-line skeleton-meta"></view>
+      </view>
+    </view>
+  </view>
+</view>

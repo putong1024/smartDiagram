@@ -1,0 +1,118 @@
+.page-flow-gen {
+  padding: 24rpx;
+  min-height: 100vh;
+  background: #f5f7fa;
+}
+.section-header {
+  margin-bottom: 20rpx;
+}
+.section-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1e293b;
+}
+.section-desc {
+  display: block;
+  font-size: 26rpx;
+  color: #909399;
+  margin-top: 8rpx;
+}
+.input-card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 20rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
+}
+.flow-input {
+  width: 100%;
+  min-height: 320rpx;
+  background: #f8fafc;
+  border-radius: 12rpx;
+  padding: 24rpx;
+  font-size: 26rpx;
+  border: 2rpx solid #e4e7ed;
+  box-sizing: border-box;
+  line-height: 1.7;
+  color: #1e293b;
+}
+.flow-input:focus {
+  border-color: #409eff;
+}
+.input-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16rpx;
+}
+.toolbar-btn {
+  padding: 8rpx 20rpx;
+  background: #ecf5ff;
+  border-radius: 8rpx;
+  color: #409eff;
+  font-size: 24rpx;
+}
+.toolbar-btn:active {
+  background: #d9ecff;
+}
+.toolbar-hint {
+  font-size: 22rpx;
+  color: #c0c4cc;
+}
+.gen-btn {
+  margin-top: 28rpx;
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  border-radius: 12rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+.tips {
+  margin-top: 28rpx;
+  padding: 20rpx;
+  background: #fff;
+  border-radius: 12rpx;
+}
+.tips-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #606266;
+  display: block;
+  margin-bottom: 12rpx;
+}
+.tips-item {
+  display: block;
+  font-size: 24rpx;
+  color: #909399;
+  line-height: 1.8;
+}
+.loading-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+.loading-box {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 48rpx 64rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+}
+.loading-spinner {
+  font-size: 64rpx;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.loading-text {
+  font-size: 28rpx;
+  color: #606266;
+}

@@ -1,0 +1,88 @@
+<view class="page-index">
+  <view class="hero">
+    <text class="hero-title">绘小智</text>
+    <text class="hero-desc">智能图表生成工具</text>
+  </view>
+
+  <!-- Quick Actions -->
+  <view class="entries">
+    <view class="entry-card" bindtap="goToErGen">
+      <view class="entry-icon icon-er">ER</view>
+      <view class="entry-content">
+        <text class="entry-title">SQL 转 ER 图</text>
+        <text class="entry-desc">粘贴 CREATE TABLE 语句</text>
+      </view>
+      <text class="entry-arrow">›</text>
+    </view>
+    <view class="entry-card" bindtap="goToFlowGen">
+      <view class="entry-icon icon-flow">FL</view>
+      <view class="entry-content">
+        <text class="entry-title">文本转流程图</text>
+        <text class="entry-desc">描述流程步骤即可生成</text>
+      </view>
+      <text class="entry-arrow">›</text>
+    </view>
+    <view class="entry-card" bindtap="goToClassGen">
+      <view class="entry-icon icon-class">CL</view>
+      <view class="entry-content">
+        <text class="entry-title">代码转类图</text>
+        <text class="entry-desc">粘贴 Java 源代码</text>
+      </view>
+      <text class="entry-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- Hot Templates -->
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">热门模板</text>
+      <text class="section-more" bindtap="goToTemplates">查看更多 ›</text>
+    </view>
+    <scroll-view class="template-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+      <view
+        wx:for="{{hotTemplates}}"
+        wx:key="id"
+        wx:for-item="template"
+        class="template-card"
+        data-id="{{template.id}}"
+        bindtap="goToTemplateDetail"
+      >
+        <view class="template-top">
+          <text class="template-type type-{{template.chartType}}">
+            {{template.chartType === 'er' ? 'ER 图' : template.chartType === 'flow' ? '流程图' : '类图'}}
+          </text>
+        </view>
+        <text class="template-name">{{template.name}}</text>
+        <text class="template-desc">{{template.description}}</text>
+      </view>
+      <view wx:if="{{!loading && hotTemplates.length === 0}}" class="template-empty">
+        <text>暂无推荐模板</text>
+      </view>
+      <view wx:if="{{loading}}" class="template-empty">
+        <text>加载中...</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- Stats (when logged in) -->
+  <view class="section" wx:if="{{isLoggedIn}}" style="margin-top: 16rpx;">
+    <view class="section-header">
+      <text class="section-title">我的统计</text>
+      <text class="section-more" bindtap="goToCharts">查看全部 ›</text>
+    </view>
+    <view class="home-stats">
+      <view class="home-stat-item">
+        <text class="home-stat-num">{{myStats.er}}</text>
+        <text class="home-stat-label">ER 图</text>
+      </view>
+      <view class="home-stat-item">
+        <text class="home-stat-num">{{myStats.flow}}</text>
+        <text class="home-stat-label">流程图</text>
+      </view>
+      <view class="home-stat-item">
+        <text class="home-stat-num">{{myStats.class}}</text>
+        <text class="home-stat-label">类图</text>
+      </view>
+    </view>
+  </view>
+</view>
